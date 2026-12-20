@@ -107,10 +107,13 @@ public class BaseAgentService extends AccessibilityService {
     private final Runnable offTaskCheck = this::checkOffTask;
     private String offerPill = null;   // the offer showing in the pill ("Want lineup suggestions?")
     private String offerAsk = null;    // what Rojo is asked if you say yes
+    private String offerYes = "Yes";   // the pill button's word for the offer showing
     private final Runnable offerCheck = this::checkOffer;
+    private final Runnable budgetTick = this::budgetTick;
     private final Runnable endOffer = () -> {
         offerPill = null;
         offerAsk = null;
+        offerYes = "Yes";
         forcedShow = focusPill != null;
         showPill(false);
         if (mascot != null) mascot.setMood(focusRunning() ? "focused" : "idle");
@@ -206,6 +209,8 @@ public class BaseAgentService extends AccessibilityService {
                     hiddenUntilUnlock = false;
                     applyState();
                     main.postDelayed(BaseAgentService.this::popNudge, 500);
+                    main.removeCallbacks(budgetTick);
+                    main.postDelayed(budgetTick, 4000);
                 }
             }
         };
@@ -220,6 +225,13 @@ public class BaseAgentService extends AccessibilityService {
         unlocked = (pm == null || pm.isInteractive()) && !isLocked();
         applyState();
         main.postDelayed(this::popNudge, 800);
+        main.postDelayed(budgetTick, 6000);
+    }
+
+    /** Asked from Settings: look for budget alerts now. */
+    static void budgetNow() {
+        BaseAgentService s = instance;
+        if (s != null) s.main.post(() -> { s.main.removeCallbacks(s.budgetTick); s.main.post(s.budgetTick); });
     }
 
     private boolean isLocked() {
@@ -315,6 +327,39 @@ public class BaseAgentService extends AccessibilityService {
         if (ask == null) return;
         prefs(this).edit().putString("offerAsk", ask).apply();
         openAgent("offer");
+    }
+
+    // ------------------------------------------------------------ budget alerts
+    /** Every 15 minutes while the phone is awake (and on unlock): fetch now and then, show what's due. */
+    private void budgetTick() {
+        main.removeCallbacks(budgetTick);
+        main.postDelayed(budgetTick, 15 * 60 * 1000L);
+        if (!BudgetFeed.enabled(this)) return;
+        final Context ctx = getApplicationContext();
+        new Thread(() -> {
+            BudgetFeed.fetch(ctx, false);
+            main.post(this::showBudgetAlerts);
+        }, "budget-feed").start();
+    }
+
+    private void showBudgetAlerts() {
+        if (!BudgetFeed.enabled(this)) return;
+        List<JSONObject> due = BudgetFeed.takeDue(this);
+        if (due.isEmpty()) return;
+        for (int i = 0; i < due.size(); i++) BudgetFeed.notify(this, due.get(i), i);
+        // Rojo says the first one too, if he's out and not busy with something else.
+        if (!unlocked || agentOpen || hiddenUntilUnlock || focusPill != null || offerPill != null) return;
+        if (control != null && control.isActive()) return;
+        JSONObject a = due.get(0);
+        offerPill = a.optString("text", a.optString("title", ""));
+        offerAsk = BudgetFeed.askFor(a);
+        offerYes = "More";
+        forcedShow = true;
+        applyState();
+        if (mascot != null) { mascot.setMood("surprised"); main.postDelayed(() -> { if (offerPill != null && mascot != null) mascot.setMood("idle"); }, 2000); }
+        showPill(true);
+        main.removeCallbacks(endOffer);
+        main.postDelayed(endOffer, 20000);
     }
 
     // ------------------------------------------------------------ focus
@@ -472,6 +517,7 @@ public class BaseAgentService extends AccessibilityService {
         focusPill = null;
         offerPill = null;
         offerAsk = null;
+        offerYes = "Yes";
         forcedShow = false;
         detach();
         if (screenReceiver != null) {
@@ -719,6 +765,7 @@ public class BaseAgentService extends AccessibilityService {
         pillDot.setBackground(dot);
         pillText.setText(focusPill != null ? focusPill : offerPill != null ? offerPill : p.getString("nudge", ""));
         pillYes.setVisibility(focusPill == null && offerPill != null ? View.VISIBLE : View.GONE);
+        pillYes.setText(offerYes);
 
         // Nudges show Rojo even if the floating bubble is turned off.
         boolean want = (p.getBoolean("bubble", true) || forcedShow) && unlocked && !agentOpen && !hiddenUntilUnlock

@@ -90,6 +90,34 @@ public class BaseAgentPlugin extends Plugin {
     }
 
     /** The request from an offer you said yes to (once), so the chat sheet can send it. */
+    // ---- budget alerts from the Budget sheet in Claude (see BudgetFeed)
+    @PluginMethod
+    public void feedStatus(PluginCall call) {
+        try {
+            call.resolve(JSObject.fromJSONObject(BudgetFeed.status(getContext())));
+        } catch (Exception e) {
+            call.reject("Couldn't read budget alerts");
+        }
+    }
+
+    @PluginMethod
+    public void setFeed(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        BudgetFeed.prefs(getContext()).edit().putBoolean("enabled", on).putLong("lastTry", 0).apply();
+        if (on) BaseAgentService.budgetNow();
+        feedStatus(call);
+    }
+
+    @PluginMethod
+    public void feedCheck(PluginCall call) {
+        final android.content.Context ctx = getContext().getApplicationContext();
+        new Thread(() -> {
+            BudgetFeed.fetch(ctx, true);
+            BaseAgentService.budgetNow();
+            feedStatus(call);
+        }, "budget-feed-check").start();
+    }
+
     @PluginMethod
     public void takeOffer(PluginCall call) {
         String ask = prefs().getString("offerAsk", "");

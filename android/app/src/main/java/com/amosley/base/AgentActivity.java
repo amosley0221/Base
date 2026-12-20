@@ -23,6 +23,7 @@ public class AgentActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(BaseAgentPlugin.class);
+        takeAsk(getIntent());
         config = agentConfig();
         super.onCreate(savedInstanceState);
         getWindow().setFormat(PixelFormat.TRANSLUCENT);
@@ -100,6 +101,13 @@ public class AgentActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        takeAsk(intent);
+    }
+
+    /** Opened from a budget alert notification: hand its question to the chat (agent.js takes it). */
+    private void takeAsk(Intent i) {
+        String ask = i == null ? null : i.getStringExtra("ask");
+        if (ask != null && !ask.isEmpty()) BaseAgentService.prefs(this).edit().putString("offerAsk", ask).apply();
     }
 
     @SuppressWarnings("deprecation")
