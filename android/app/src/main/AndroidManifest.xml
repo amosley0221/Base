@@ -71,6 +71,9 @@
     <!-- Rojo's off-task nudge buzz, and hold-to-talk (RECORD_AUDIO comes from the speech plugin). -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Bill reminders and budget alerts (Android 13+ asks for this). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Lets Rojo name the app it's reading (e.g. "Chrome") and spot distracting
          apps during focus; and find the phone's speech recognizer. -->
     <queries>

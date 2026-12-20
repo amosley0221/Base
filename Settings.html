@@ -56,6 +56,9 @@
   .pdf-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 22px; margin-bottom: 20px; }
   @media (max-width: 560px) { .pdf-grid { grid-template-columns: 1fr; } }
   .chk { display: flex; align-items: center; gap: 11px; padding: 9px 2px; cursor: pointer; font-size: 15px; }
+  .chk:has(.chk-txt) { align-items: flex-start; }
+  .chk-txt { flex: 1; min-width: 0; padding-top: 1px; }
+  .chk-txt small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft, #8b7d74); }
   .chk input { position: absolute; opacity: 0; pointer-events: none; }
   .chk .box { width: 22px; height: 22px; border-radius: 7px; border: 1.6px solid var(--edge); display: grid; place-items: center; flex: 0 0 auto; transition: all 0.2s var(--ease); }
   .chk input:checked + .box { background: var(--red); border-color: var(--red); }
@@ -185,7 +188,19 @@
     <div id="agWeb" class="ios-steps hidden">Rojo floating over other apps needs the BASE Android app. Everywhere else, tap Rojo in the top bar.</div>
     <div id="agNative" class="hidden">
       <label class="chk" for="agBubble"><input type="checkbox" id="agBubble" /><span class="box"></span> Show Rojo over other apps</label>
-      <label class="chk" for="agOffers"><input type="checkbox" id="agOffers" /><span class="box"></span> Let Rojo offer help in other apps <small style="display:block;margin-left:30px;color:var(--ink-soft,#8b7d74)">Like lineup tips when you open your fantasy football app. At most once a day per kind; tap ✕ for "not now". He only sees which app is open until you say yes.</small></label>
+      <label class="chk" for="agOffers"><input type="checkbox" id="agOffers" /><span class="box"></span><span class="chk-txt">Let Rojo offer help in other apps <small>Like lineup tips when you open your fantasy football app. At most once a day per kind; tap ✕ for "not now". He only sees which app is open until you say yes.</small></span></label>
+      <div class="bf" id="bfBox">
+        <label class="chk" for="bfOn"><input type="checkbox" id="bfOn" /><span class="box"></span><span class="chk-txt">Budget alerts from my Claude Budget sheet <small>A scheduled check in Claude reads your Budget sheet a few times a day and sends Rojo alerts: bills coming up, new charges, money left and trip savings. They're encrypted so only this phone can read them.</small></span></label>
+        <div id="bfMore" class="hidden" style="margin:6px 0 14px 30px">
+          <p class="note" style="margin:0 0 6px">This phone's key (safe to share; it can only lock messages for this phone, not read them). Copy it and send it to Claude in the chat where you set this up:</p>
+          <div class="btn-row" style="gap:8px;align-items:center;flex-wrap:wrap">
+            <code id="bfKey" style="flex:1;min-width:200px;word-break:break-all;font-size:11px;padding:6px 8px;border-radius:8px;background:var(--panel-2,rgba(0,0,0,.05))"></code>
+            <button class="btn btn--ghost btn--sm" id="bfCopy" data-cursor>Copy key</button>
+          </div>
+          <p class="note" id="bfState" style="margin:8px 0 6px"></p>
+          <button class="btn btn--ghost btn--sm" id="bfCheck" data-cursor>Check now</button>
+        </div>
+      </div>
       <ol class="ag-steps" id="agSteps">
         <li data-step="key"><span class="dot"></span><div><b>Claude API key</b><small>Save it in the Claude AI section above.</small></div></li>
         <li data-step="restricted"><span class="dot"></span><div><b>Allow restricted settings</b><small>Android blocks step 3 for apps installed outside the Play Store. Open App info, tap <b>⋮</b> (top right) → <b>Allow restricted settings</b>, and confirm. (If you don't see ⋮, skip this.)</small></div><button class="btn btn--ghost btn--sm" data-open="openAppInfo">App info</button></li>

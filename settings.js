@@ -319,6 +319,44 @@
       try { await AGT.setOffers({ enabled: e.target.checked }); } catch (err) {}
       toast(e.target.checked ? "Rojo will offer help in other apps" : "Rojo won't offer help in other apps");
     });
+    // Budget alerts from the Budget sheet in Claude (the phone downloads an encrypted feed).
+    const fmtMoney = (n) => "$" + Math.round(n).toLocaleString();
+    function paintFeed(f) {
+      if (!f) return;
+      $("#bfOn").checked = !!f.enabled;
+      $("#bfMore").classList.toggle("hidden", !f.enabled);
+      $("#bfKey").textContent = f.key || "";
+      let t;
+      if (f.summary && f.at) {
+        const when = new Date(f.at);
+        t = "Last update from your sheet: " + when.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) + ".";
+        if (f.numbers && typeof f.numbers.left === "number") t += " Left this month: " + fmtMoney(f.numbers.left) + ".";
+      } else t = "No update from your sheet yet.";
+      if (f.error) t += " " + f.error;
+      $("#bfState").textContent = t;
+    }
+    async function refreshFeed() {
+      if (!AGT.feedStatus) { $("#bfBox").classList.add("hidden"); return; }
+      try { paintFeed(await AGT.feedStatus()); } catch (e) {}
+    }
+    $("#bfOn").addEventListener("change", async (e) => {
+      try { paintFeed(await AGT.setFeed({ enabled: e.target.checked })); } catch (err) {}
+      toast(e.target.checked ? "Budget alerts on. Send Claude the key below." : "Budget alerts off");
+    });
+    $("#bfCopy").addEventListener("click", async () => {
+      const k = $("#bfKey").textContent;
+      try { await navigator.clipboard.writeText(k); toast("Key copied"); }
+      catch (e) {
+        const r = document.createRange(); r.selectNodeContents($("#bfKey"));
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        toast("Key selected: tap Copy");
+      }
+    });
+    $("#bfCheck").addEventListener("click", async () => {
+      $("#bfState").textContent = "Checking…";
+      try { paintFeed(await AGT.feedCheck()); } catch (e) { $("#bfState").textContent = "Couldn't check right now."; }
+    });
+    refreshFeed();
     document.querySelectorAll("#agSteps [data-open]").forEach((b) => b.addEventListener("click", () => {
       const fn = AGT[b.dataset.open];
       if (fn) fn.call(AGT).catch(() => toast("Couldn't open that settings page"));
